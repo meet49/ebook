@@ -12,11 +12,15 @@ import {
   type StoredRazorpaySettings,
 } from '../../lib/payments/config';
 import {
+  ADSENSE_PUBLISHER_ID,
+  ADSENSE_SLOT_ID,
   GA_MEASUREMENT_ID,
   META_PIXEL_ID,
+  getAdsenseSettings,
   getAnalyticsSettings,
   getMetaPixelSettings,
   invalidateSiteConfig,
+  type StoredAdsenseSettings,
   type StoredAnalyticsSettings,
   type StoredMetaPixelSettings,
 } from '../../lib/site-config';
@@ -231,4 +235,59 @@ adminSettingsRouter.put('/meta-pixel', async (req, res) => {
   invalidateSiteConfig();
   await audit({ action: 'settings.meta_pixel_updated', entityType: 'Setting', meta: { ...value }, req });
   res.json({ metaPixel: await metaPixelSettingsDto() });
+});
+
+// ─── Google AdSense ──────────────────────────────────────────────────
+// Both IDs are public in the page that shows the ad, so no password step-up is needed.
+
+async function adsenseSettingsDto() {
+  const [settings, stored] = await Promise.all([getAdsenseSettings(), Setting.findOne({ key: SETTING_KEYS.adsense })]);
+  const updatedBy = stored?.updatedBy ? await User.findById(stored.updatedBy).select('email') : null;
+  return {
+    ...settings,
+    updatedAt: stored?.updatedAt?.toISOString() ?? null,
+    updatedBy: updatedBy?.email ?? null,
+  };
+}
+
+adminSettingsRouter.get('/adsense', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ adsense: await adsenseSettingsDto() });
+});
+
+const adsenseBody = z
+  .object({
+    // AdSense shows the ID as "pub-…" in the account and as "ca-pub-…" in its code; both are accepted.
+    publisherId: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .transform((v) => (v.startsWith('pub-') ? `ca-${v}` : v))
+      .refine((v) => v === '' || ADSENSE_PUBLISHER_ID.test(v), 'Publisher ID looks like pub- followed by 16 digits'),
+    homeSlotId: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || ADSENSE_SLOT_ID.test(v), 'The ad slot is a number of about 10 digits'),
+    enabled: z.boolean(),
+  })
+  .refine((v) => !v.enabled || v.publisherId !== '', {
+    path: ['publisherId'],
+    message: 'Enter the Publisher ID to turn AdSense on',
+  });
+
+adminSettingsRouter.put('/adsense', async (req, res) => {
+  const input = parse(adsenseBody, req.body);
+  const value: StoredAdsenseSettings = {
+    publisherId: input.publisherId || null,
+    homeSlotId: input.homeSlotId || null,
+    enabled: input.enabled,
+  };
+  await Setting.updateOne(
+    { key: SETTING_KEYS.adsense },
+    { $set: { value, updatedBy: req.auth!.user._id } },
+    { upsert: true },
+  );
+  invalidateSiteConfig();
+  await audit({ action: 'settings.adsense_updated', entityType: 'Setting', meta: { ...value }, req });
+  res.json({ adsense: await adsenseSettingsDto() });
 });

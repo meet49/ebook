@@ -135,6 +135,7 @@ const en = {
     apply: "Apply as an author",
     details: "How it works",
   },
+  ad: { label: "Advertisements" },
   faq: {
     eyebrow: "FAQ",
     title: "Questions, answered",
@@ -312,6 +313,7 @@ const hi: HomeMessages = {
     apply: "लेखक के रूप में आवेदन करें",
     details: "कैसे काम करता है",
   },
+  ad: { label: "विज्ञापन" },
   faq: {
     eyebrow: "सवाल-जवाब",
     title: "आपके सवाल, हमारे जवाब",

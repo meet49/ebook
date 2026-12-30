@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Privacy policy", alternates: { canon
 // TEMPLATE: have this policy reviewed (including DPDP Act 2023 obligations) before launch.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="28 October 2026">
+    <LegalPage title="Privacy policy" updated="30 December 2026">
       <p>
         This policy explains what personal data {OPERATOR} collects through the {SITE_NAME} website and app, why we use
         it, who we share it with, and the choices you have.
@@ -46,6 +46,7 @@ export default function PrivacyPage() {
         <li>Our hosting, database, file storage and email providers, only as needed to run the Service.</li>
         <li>Google Analytics, for anonymous usage statistics about how the website is used.</li>
         <li>Meta (Facebook and Instagram), through the Meta Pixel, to measure how well our ads work.</li>
+        <li>Google AdSense and its advertising partners, to show ads on our home page.</li>
         <li>Authorities, when required by law.</li>
       </ul>
 
@@ -66,11 +67,28 @@ export default function PrivacyPage() {
           Meta processes this data under its own privacy policy. Like analytics, it is not loaded on admin pages or on
           sign-in, verification and password-reset links.
         </li>
+        <li>
+          Ads on our home page: we may show ads from Google AdSense. Google and other third-party vendors use cookies to
+          show ads based on your earlier visits to this website or other websites. Google&apos;s advertising cookies let
+          Google and its partners show you ads based on those visits. See{" "}
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">
+            how Google uses information from sites that use its services
+          </a>
+          .
+        </li>
       </ul>
       <p>
         You can block analytics and advertising cookies in your browser settings, use the{" "}
         <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">
           Google Analytics opt-out add-on
+        </a>
+        , turn off personalised ads from Google in{" "}
+        <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">
+          Ads Settings
+        </a>{" "}
+        and from other vendors at{" "}
+        <a href="https://optout.aboutads.info/" target="_blank" rel="noopener noreferrer">
+          aboutads.info
         </a>
         , and control how Meta uses your activity from other websites in your Facebook or Instagram settings (
         <a href="https://www.facebook.com/off_facebook_activity" target="_blank" rel="noopener noreferrer">

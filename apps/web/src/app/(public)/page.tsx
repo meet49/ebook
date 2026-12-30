@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { ProductSummary } from "@ebook/shared";
 import { EarningsCalculator } from "@/components/home/earnings-calculator";
+import { AdSenseUnit } from "@/components/ads/adsense-unit";
 import { AuthorsSection } from "@/components/home/authors-section";
 import { FeaturedEbooks } from "@/components/home/featured-ebooks";
 import { Hero } from "@/components/home/hero";
@@ -29,10 +30,17 @@ import { Button } from "@/components/ui/button";
 import { getMessages } from "@/i18n/server";
 import { absoluteUrl, jsonLd, organizationLd } from "@/lib/seo";
 import { isInternationalVisitor } from "@/lib/region-server";
-import { getCatalog, getCategories, getFeaturedOffer, getMembership } from "@/lib/server-api";
+import { getCatalog, getCategories, getFeaturedOffer, getMembership, getSiteConfig } from "@/lib/server-api";
 import { SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export async function generateMetadata(): Promise<Metadata> {
+  const publisherId = (await getSiteConfig())?.ads?.adsensePublisherId;
+  return {
+    alternates: { canonical: "/" },
+    // Proves to Google AdSense that the site belongs to this account.
+    ...(publisherId ? { other: { "google-adsense-account": publisherId } } : {}),
+  };
+}
 
 const siteLd = {
   "@context": "https://schema.org",
@@ -68,15 +76,17 @@ const APP_ICONS = [Download, Languages, SunMoon];
 const AFFILIATE_ICONS = [Link2, RefreshCcw, Wallet];
 
 export default async function HomePage() {
-  const [t, books, categories, offer, membership, international] = await Promise.all([
+  const [t, books, categories, offer, membership, international, siteConfig] = await Promise.all([
     getMessages(),
     shelfBooks(),
     getCategories().catch(() => []),
     getFeaturedOffer(),
     getMembership(),
     isInternationalVisitor(),
+    getSiteConfig(),
   ]);
   const h = t.home;
+  const ads = siteConfig?.ads;
 
   return (
     <>
@@ -156,6 +166,11 @@ export default async function HomePage() {
           </ol>
         </div>
       </section>
+
+      {/* Kept away from the book shelf and from buttons, so nobody taps the ad by accident. */}
+      {ads?.adsensePublisherId && ads.adsenseHomeSlotId ? (
+        <AdSenseUnit publisherId={ads.adsensePublisherId} slotId={ads.adsenseHomeSlotId} label={h.ad.label} />
+      ) : null}
 
       {/* Install the app */}
       <section className="mx-auto w-full max-w-6xl px-4 pt-20 sm:px-6">

@@ -149,3 +149,42 @@ describe('Meta Pixel settings', () => {
     expect((await request(app).get('/api/v1/site-config').expect(200)).body.analytics.metaPixelId).toBeNull();
   });
 });
+
+describe('AdSense settings', () => {
+  const PUB = 'ca-pub-1234567890123456';
+  const saveAds = (body: Record<string, unknown>) => admin.put('/api/v1/admin/settings/adsense').send({ homeSlotId: '', ...body });
+  const publicAds = async () => (await request(app).get('/api/v1/site-config').expect(200)).body.ads;
+
+  it('is admin-only to change', async () => {
+    await request(app).get('/api/v1/admin/settings/adsense').expect(401);
+    await request(app).put('/api/v1/admin/settings/adsense').set('Origin', 'http://localhost:3000').send({ publisherId: PUB, homeSlotId: '', enabled: true }).expect(401);
+    const res = await admin.get('/api/v1/admin/settings/adsense').expect(200);
+    expect(res.body.adsense).toMatchObject({ publisherId: null, homeSlotId: null, enabled: false });
+  });
+
+  it('validates the IDs', async () => {
+    const badPublisher = await saveAds({ publisherId: 'pub-123', enabled: true });
+    expect(badPublisher.status).toBe(400);
+    expect(badPublisher.body.error.details.publisherId).toBeDefined();
+    const badSlot = await saveAds({ publisherId: PUB, homeSlotId: '12"><script>', enabled: true });
+    expect(badSlot.status).toBe(400);
+    expect(badSlot.body.error.details.homeSlotId).toBeDefined();
+    expect((await saveAds({ publisherId: '', enabled: true })).status).toBe(400);
+  });
+
+  it('publishes the IDs to the website only while enabled', async () => {
+    expect(await publicAds()).toEqual({ adsensePublisherId: null, adsenseHomeSlotId: null });
+
+    // Before approval there is no ad unit yet, and the account page shows the ID without "ca-".
+    const saved = await saveAds({ publisherId: ' pub-1234567890123456 ', enabled: true }).expect(200);
+    expect(saved.body.adsense).toMatchObject({ publisherId: PUB, homeSlotId: null, enabled: true });
+    expect(await publicAds()).toEqual({ adsensePublisherId: PUB, adsenseHomeSlotId: null });
+    expect(await AuditLog.countDocuments({ action: 'settings.adsense_updated' })).toBe(1);
+
+    await saveAds({ publisherId: PUB, homeSlotId: ' 9876543210 ', enabled: true }).expect(200);
+    expect(await publicAds()).toEqual({ adsensePublisherId: PUB, adsenseHomeSlotId: '9876543210' });
+
+    await saveAds({ publisherId: PUB, homeSlotId: '9876543210', enabled: false }).expect(200);
+    expect(await publicAds()).toEqual({ adsensePublisherId: null, adsenseHomeSlotId: null });
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BarChart3, CheckCircle2, Copy, CreditCard, ExternalLink, Info, KeyRound, PlugZap, Target, Trash2, Webhook } from "lucide-react";
+import { AlertTriangle, BarChart3, CheckCircle2, Copy, CreditCard, ExternalLink, Info, KeyRound, Megaphone, PlugZap, Target, Trash2, Webhook } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { IconChip, StatusPill } from "@/components/dashboard/list-ui";
@@ -55,6 +55,7 @@ export default function SettingsPage() {
         {isPending || !data ? <Skeleton className="h-96 rounded-2xl" /> : <PaymentsCard settings={data} />}
         <AnalyticsSection />
         <MetaPixelSection />
+        <AdsenseSection />
       </div>
     </>
   );
@@ -492,6 +493,150 @@ function MetaPixelCard({ settings: s }: { settings: MetaPixelSettings }) {
           <Field orientation="horizontal">
             <Switch id="metaPixelEnabled" checked={enabled} onCheckedChange={setEnabled} />
             <FieldLabel htmlFor="metaPixelEnabled">Turn on the Pixel on the website</FieldLabel>
+          </Field>
+        </FieldGroup>
+      </CardContent>
+
+      <CardFooter className="justify-end">
+        <Button onClick={() => save.mutate()} disabled={save.isPending || !dirty}>
+          {save.isPending ? <Spinner /> : <CheckCircle2 />} Save
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+// ─── Google AdSense ──────────────────────────────────────────────────
+
+interface AdsenseSettings {
+  publisherId: string | null;
+  homeSlotId: string | null;
+  enabled: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+const adsenseKey = ["admin", "settings", "adsense"] as const;
+
+function AdsenseSection() {
+  const { data, isPending } = useQuery({
+    queryKey: adsenseKey,
+    queryFn: () => api<{ adsense: AdsenseSettings }>("/admin/settings/adsense").then((r) => r.adsense),
+  });
+  if (isPending || !data) return <Skeleton className="h-72 rounded-2xl" />;
+  return <AdsenseCard settings={data} />;
+}
+
+function AdsenseStatus({ s }: { s: AdsenseSettings }) {
+  if (!s.enabled || !s.publisherId) return <StatusPill tone="muted">Off</StatusPill>;
+  if (!s.homeSlotId) return <StatusPill tone="warning">Ready for Google&apos;s review — no ad yet</StatusPill>;
+  return <StatusPill tone="success">Ad on the home page</StatusPill>;
+}
+
+function AdsenseCard({ settings: s }: { settings: AdsenseSettings }) {
+  const qc = useQueryClient();
+  const [publisherId, setPublisherId] = useState(s.publisherId ?? "");
+  const [homeSlotId, setHomeSlotId] = useState(s.homeSlotId ?? "");
+  const [enabled, setEnabled] = useState(s.enabled);
+  const [errors, setErrors] = useState<{ publisherId?: string; homeSlotId?: string }>({});
+  const dirty = publisherId.trim() !== (s.publisherId ?? "") || homeSlotId.trim() !== (s.homeSlotId ?? "") || enabled !== s.enabled;
+
+  const save = useMutation({
+    mutationFn: () =>
+      api<{ adsense: AdsenseSettings }>("/admin/settings/adsense", { method: "PUT", body: { publisherId, homeSlotId, enabled } }).then((r) => r.adsense),
+    onSuccess: (adsense) => {
+      qc.setQueryData(adsenseKey, adsense);
+      setPublisherId(adsense.publisherId ?? "");
+      setHomeSlotId(adsense.homeSlotId ?? "");
+      setErrors({});
+      toast.success(adsense.enabled ? "AdSense is on — the website updates within a few minutes" : "AdSense settings saved");
+    },
+    onError: (err) => {
+      const details = err instanceof ApiError ? err.details : undefined;
+      const fields = { publisherId: details?.publisherId?.[0], homeSlotId: details?.homeSlotId?.[0] };
+      if (fields.publisherId || fields.homeSlotId) setErrors(fields);
+      else toast.error(errorMessage(err));
+    },
+  });
+
+  return (
+    <Card className="rounded-2xl">
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle className="flex items-center gap-3">
+            <IconChip icon={Megaphone} tone="warning" /> Google AdSense
+          </CardTitle>
+          <AdsenseStatus s={s} />
+        </div>
+        <CardDescription className="pt-1">
+          Show one Google ad on the home page and earn from it. No other page shows it.
+          {s.updatedAt ? ` Updated ${new Date(s.updatedAt).toLocaleString("en-IN")}${s.updatedBy ? ` by ${s.updatedBy}` : ""}.` : ""}
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        <div className="bg-primary/5 border-primary/20 flex gap-3 rounded-xl border p-3.5 text-sm">
+          <Info className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
+          <ol className="list-decimal space-y-1 pl-4">
+            <li>
+              In{" "}
+              <a href="https://adsense.google.com/" target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-1 font-medium hover:underline">
+                Google AdSense <ExternalLink className="size-3" aria-hidden />
+              </a>{" "}
+              open <strong>Account → Settings → Account information</strong>, copy the <strong>Publisher ID</strong>, save it here and turn AdSense on.
+            </li>
+            <li>
+              In AdSense open <strong>Sites</strong>, add this website, choose <strong>Meta tag</strong> or <strong>Ads.txt snippet</strong> (both are
+              already in place) and request a review.
+            </li>
+            <li>
+              Once approved, create a <strong>Display ad</strong> under <strong>Ads → By ad unit</strong> and enter its slot number here.
+            </li>
+            <li>
+              Keep <strong>Auto ads</strong> off in AdSense. Otherwise Google can add ads of its own, including on pages opened after the home page, such as checkout.
+            </li>
+          </ol>
+        </div>
+
+        <FieldGroup>
+          <Field data-invalid={Boolean(errors.publisherId)}>
+            <FieldLabel htmlFor="adsensePublisherId">Publisher ID</FieldLabel>
+            <Input
+              id="adsensePublisherId"
+              value={publisherId}
+              onChange={(e) => setPublisherId(e.target.value)}
+              placeholder="pub-1234567890123456"
+              autoComplete="off"
+              spellCheck={false}
+              className="font-mono"
+              aria-invalid={Boolean(errors.publisherId)}
+            />
+            {errors.publisherId ? <FieldError>{errors.publisherId}</FieldError> : <FieldDescription>Starts with pub- or ca-pub-.</FieldDescription>}
+          </Field>
+          <Field data-invalid={Boolean(errors.homeSlotId)}>
+            <FieldLabel htmlFor="adsenseHomeSlotId">Home page ad slot</FieldLabel>
+            <Input
+              id="adsenseHomeSlotId"
+              value={homeSlotId}
+              onChange={(e) => setHomeSlotId(e.target.value)}
+              placeholder="1234567890"
+              inputMode="numeric"
+              autoComplete="off"
+              spellCheck={false}
+              className="font-mono"
+              aria-invalid={Boolean(errors.homeSlotId)}
+            />
+            {errors.homeSlotId ? (
+              <FieldError>{errors.homeSlotId}</FieldError>
+            ) : (
+              <FieldDescription>
+                The number in <span className="font-mono">data-ad-slot=&quot;…&quot;</span> of the ad code. Leave it empty until Google approves the site.
+              </FieldDescription>
+            )}
+          </Field>
+          <Field orientation="horizontal">
+            <Switch id="adsenseEnabled" checked={enabled} onCheckedChange={setEnabled} />
+            <FieldLabel htmlFor="adsenseEnabled">Turn on AdSense on the website</FieldLabel>
           </Field>
         </FieldGroup>
       </CardContent>

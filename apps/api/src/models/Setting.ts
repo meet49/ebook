@@ -22,5 +22,6 @@ export const SETTING_KEYS = {
   razorpay: 'payments.razorpay',
   analytics: 'analytics.google',
   metaPixel: 'analytics.meta_pixel',
+  adsense: 'ads.adsense',
   fxUsdInr: 'fx.usd_inr',
 } as const;

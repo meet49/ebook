@@ -56,6 +56,8 @@ export async function getFeaturedOffer(): Promise<FeaturedOffer | null> {
 
 export interface SiteConfig {
   analytics: { gaMeasurementId: string | null; metaPixelId: string | null };
+  /** Missing while an older version of the API is still running (the website deploys first). */
+  ads?: { adsensePublisherId: string | null; adsenseHomeSlotId: string | null };
 }
 
 /**

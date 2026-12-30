@@ -45,6 +45,12 @@ themes.
   It also sends the standard shopping events: ViewContent (book page), InitiateCheckout
   (checkout page) and Purchase (confirmation page, once per recent order, value in rupees and
   the order number as the event ID).
+- **Google AdSense.** Admin → Settings → Google AdSense takes the publisher ID, the ad slot and an
+  on/off switch. With only the publisher ID saved, the home page carries the
+  `google-adsense-account` meta tag and `/ads.txt` is served, which is what Google's site review
+  needs. Adding the slot shows one display ad on the home page; Google's script is requested only
+  there. Keep Auto ads off in AdSense: after a visitor moves on from the home page the script is
+  still in memory, so Auto ads could appear on other pages.
 
 Docs: [Architecture & plan](docs/ARCHITECTURE.md) · [API reference](docs/API.md) ·
 [Deploy on Render](docs/DEPLOY-RENDER.md) · [Deployment checklist](docs/DEPLOYMENT.md) · [Progress & known limitations](docs/PROGRESS.md)
