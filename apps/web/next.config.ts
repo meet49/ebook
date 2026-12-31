@@ -30,11 +30,23 @@ const nextConfig: NextConfig = {
   // The browser only ever talks to this origin. /api/* is proxied to the Express API so
   // the session cookie stays first-party and no CORS is needed.
   async rewrites() {
-    return [
-      { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },
-      // Affiliate referral links: the API records the click, sets the referral cookie and redirects.
-      { source: "/r/:code", destination: `${apiUrl}/api/v1/r/:code` },
-    ];
+    return {
+      beforeFiles: [
+        // Public book covers come from the website's own cache (app/covers), not the API, so they
+        // stay visible while the API is down. Links without a version still go to the API.
+        {
+          source: "/api/v1/products/:slug/cover",
+          has: [{ type: "query", key: "v", value: "(?<version>[a-f0-9]{24})" }],
+          destination: "/covers/:slug/:version",
+        },
+      ],
+      afterFiles: [
+        { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },
+        // Affiliate referral links: the API records the click, sets the referral cookie and redirects.
+        { source: "/r/:code", destination: `${apiUrl}/api/v1/r/:code` },
+      ],
+      fallback: [],
+    };
   },
   async headers() {
     return [

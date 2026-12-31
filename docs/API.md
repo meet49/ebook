@@ -60,7 +60,7 @@ sign-in link 30 min (72 h for the link in the purchase email).
 | GET | `/products?q&category&sort&featured&page&pageSize` | Published books only (membership plans are listed on `/membership`). `sort`: `featured` / `newest` / `price_asc` / `price_desc`. Returns `ProductSummary[]` |
 | GET | `/products/categories` | `{categories: string[]}` |
 | GET | `/products/:slug` | `ProductDetail`: description, benefits, TOC, `addOns` (same-category books with a combo price), `kind` (`book` / `membership`), `membershipDays`, `includedInMembership`. Plans are reachable here so checkout can load them |
-| GET | `/products/:slug/cover` | WebP, publicly cacheable |
+| GET | `/products/:slug/cover` | WebP, publicly cacheable. With `?v=<version>` the website answers from its own cache |
 
 Responses never include storage keys or commission settings.
 
